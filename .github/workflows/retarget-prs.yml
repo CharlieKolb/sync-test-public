@@ -1,24 +1,23 @@
 name: Retarget PRs
 
 # `main` only takes sync commits, so PRs move to the newest bundle branch.
+# GitHub blocks `pull_request_target` on public repos by default, so this runs on a schedule.
 on:
-  # Safe: this workflow does not check out or run PR code.
-  pull_request_target:
-    types: [opened, reopened]
+  schedule:
+    - cron: '*/30 * * * *'
   push:
     branches: ['bundle/**']
   workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: retarget-prs
-
 jobs:
   retarget:
     if: github.event_name != 'push' || github.event.created
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: retarget-prs
     permissions:
       contents: read
       pull-requests: write
