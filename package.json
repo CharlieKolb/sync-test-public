@@ -1,9 +1,11 @@
 {
   "name": "workflow-app",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "test": "node --test 'packages/**/*.test.js'",
     "start": "node packages/cli/index.js"

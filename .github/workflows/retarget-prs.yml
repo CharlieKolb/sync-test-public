@@ -1,0 +1,40 @@
+name: Retarget PRs
+
+# `main` only takes sync commits, so PRs move to the newest bundle branch.
+on:
+  # Safe: this workflow does not check out or run PR code.
+  pull_request_target:
+    types: [opened, reopened]
+  push:
+    branches: ['bundle/**']
+
+permissions: {}
+
+concurrency:
+  group: retarget-prs
+
+jobs:
+  retarget:
+    if: github.event_name == 'pull_request_target' || github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          newest=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/heads/bundle/" --jq '.[].ref' |
+            sed 's#refs/heads/##' | sort -V | tail -1)
+          [ -n "$newest" ] || { echo 'No bundle branch exists.'; exit 0; }
+
+          gh pr list --state open --limit 1000 --json number,baseRefName \
+            --jq '.[] | select(.baseRefName == "main" or (.baseRefName | startswith("bundle/"))) | "\(.number) \(.baseRefName)"' |
+          while read -r number base; do
+            [ "$base" != "$newest" ] || continue
+            echo "PR $number: $base -> $newest"
+            gh api -X PATCH "repos/$GH_REPO/pulls/$number" -f base="$newest" --silent ||
+              echo "::warning::PR $number did not move to $newest."
+          done
