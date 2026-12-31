@@ -7,3 +7,5 @@ Run `npm test` to run the tests.
 ## How to use
 
 `npm start -- Ada`
+
+Set the first argument to change the name.
